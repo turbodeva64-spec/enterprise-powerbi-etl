@@ -1,0 +1,58 @@
+paths:
+  raw_data_dir: "data/raw"
+  output_workbook: "data/processed/Cleaned_PowerBI_Dataset.xlsx"
+
+calendar:
+  start_date: "2003-01-01"
+  end_date: "2024-12-31"
+  hr_reference_date: "2024-12-31"
+
+standardization:
+  member_types:
+    G: "Gold"
+    R: "Regular"
+    Gold: "Gold"
+    Regular: "Regular"
+
+  countries:
+    USA: "United States"
+    "United States of America": "United States"
+    UK: "United Kingdom"
+    "Czech Republic": "Czechia"
+    "Islamic Republic of Iran": "Iran"
+    "Lao People's Democratic Republic": "Laos"
+    Lao: "Laos"
+    "Libyan Arab Jamahiriya": "Libya"
+    "Macedonia TFYR": "North Macedonia"
+    "Tanzania, United Republic of": "Tanzania"
+    "Viet Nam": "Vietnam"
+    "Russian Federation": "Russia"
+    "Korea, Republic of": "South Korea"
+    "Korea, Democratic People's Republic of": "North Korea"
+    "Syrian Arab Republic": "Syria"
+    "Venezuela, Bolivarian Republic of": "Venezuela"
+    "Bolivia, Plurinational State of": "Bolivia"
+    "Moldova, Republic of": "Moldova"
+    "Congo, Democratic Republic of the": "Democratic Republic of Congo"
+    "Palestine, State of": "Palestine"
+
+  vehicle_country_regions:
+    Australia: "OCEANIA"
+    Austria: "EUROPE"
+    Belgium: "EUROPE"
+    Canada: "AMERICAS"
+    Denmark: "EUROPE"
+    Finland: "EUROPE"
+    France: "EUROPE"
+    Germany: "EUROPE"
+    Ireland: "EUROPE"
+    Italy: "EUROPE"
+    Japan: "ASIA"
+    Norway: "EUROPE"
+    Philippines: "ASIA"
+    Singapore: "ASIA"
+    Spain: "EUROPE"
+    Sweden: "EUROPE"
+    Switzerland: "EUROPE"
+    "United Kingdom": "EUROPE"
+    "United States": "AMERICAS"

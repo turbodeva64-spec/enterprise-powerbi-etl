@@ -1,0 +1,277 @@
+// ============================================================================
+// DAX MEASURES & CALCULATED COLUMNS COLLECTION
+// Enterprise Multi-Domain Beginner Power BI Project
+// All example results below are verified directly from Cleaned_PowerBI_Dataset.xlsx
+// ============================================================================
+
+// ============================================================================
+// SECTION A: FOOD DELIVERY ORDERS (Fact_Food_Orders)
+// ============================================================================
+
+Total Food Orders = 
+COUNTROWS(Fact_Food_Orders)
+// Explanation: Counts the total number of order rows in Fact_Food_Orders.
+// Business Purpose: Tracks overall platform order volume across months, restaurants, and customer tiers.
+// Example Result: 2,746 orders (Jan-Apr 2023)
+
+Total Food Units Ordered = 
+SUM(Fact_Food_Orders[Quantity])
+// Explanation: Sums the Quantity column across all food orders.
+// Business Purpose: Measures total dish volume fulfilled or requested by customers.
+// Example Result: 15,103 units
+
+Delivered Orders = 
+CALCULATE(
+    [Total Food Orders],
+    Fact_Food_Orders[Delivery_Status] = "Delivered"
+)
+// Explanation: Uses CALCULATE to filter [Total Food Orders] to only rows where Delivery_Status is "Delivered".
+// Business Purpose: Measures successfully fulfilled orders separately from cancellations.
+// Example Result: 2,588 orders
+
+Cancelled Orders = 
+CALCULATE(
+    [Total Food Orders],
+    Fact_Food_Orders[Delivery_Status] = "Cancelled"
+)
+// Explanation: Counts orders where Delivery_Status equals "Cancelled".
+// Business Purpose: Monitors operational fulfillment failures and restaurant bottlenecks.
+// Example Result: 158 orders
+
+Cancellation Rate % = 
+DIVIDE([Cancelled Orders], [Total Food Orders], 0)
+// Explanation: Safely divides Cancelled Orders by Total Food Orders, returning 0 if denominator is blank.
+// Business Purpose: Identifies high-cancellation restaurants (e.g., Karavalli at 9.19%) or peak failure months.
+// Example Result: 5.75% (158 / 2,746)
+
+Avg Items per Order = 
+DIVIDE([Total Food Units Ordered], [Total Food Orders], 0)
+// Explanation: Divides total units ordered by total order count.
+// Business Purpose: Measures basket size per food order.
+// Example Result: 5.50 items/order
+
+Gold Member Order Share % = 
+DIVIDE(
+    CALCULATE([Total Food Orders], Dim_Food_Customer[Member_Type] = "Gold"),
+    [Total Food Orders],
+    0
+)
+// Explanation: Filters orders via the 1:* relationship from Dim_Food_Customer where Member_Type = "Gold".
+// Business Purpose: Evaluates loyalty program penetration across order volume.
+// Example Result: 60.67% (1,666 / 2,746)
+
+
+// ============================================================================
+// SECTION B: TECH STORE SALES & REVIEWS (Fact_Tech_Sales & Fact_Customer_Reviews)
+// ============================================================================
+
+Tech Total Revenue (INR) = 
+SUM(Fact_Tech_Sales[Total_Sale_INR])
+// Explanation: Sums the Total_Sale_INR column across all Tech Store transactions.
+// Business Purpose: Core top-line revenue KPI for TechyStore.
+// Example Result: ₹51,202,117 (₹5.12 Cr)
+
+Tech Total Units Sold = 
+SUM(Fact_Tech_Sales[Quantity])
+// Explanation: Sums the Quantity column in Fact_Tech_Sales.
+// Business Purpose: Tracks physical product demand across categories.
+// Example Result: 4,899 units
+
+Tech Order Count = 
+DISTINCTCOUNT(Fact_Tech_Sales[Transaction_ID])
+// Explanation: Counts unique Transaction_IDs in Fact_Tech_Sales.
+// Business Purpose: Measures transaction volume across Store, Online, and Direct channels.
+// Example Result: 1,000 transactions
+
+Tech Avg Order Value (INR) = 
+DIVIDE([Tech Total Revenue (INR)], [Tech Order Count], 0)
+// Explanation: Divides total Tech Store revenue by unique transaction count.
+// Business Purpose: Tracks average ticket size per customer checkout.
+// Example Result: ₹51,202.12
+
+Tech Online Revenue Share % = 
+DIVIDE(
+    CALCULATE([Tech Total Revenue (INR)], Fact_Tech_Sales[Sales_Channel] = "Online"),
+    [Tech Total Revenue (INR)],
+    0
+)
+// Explanation: Computes Online channel revenue as a share of total Tech Store revenue.
+// Business Purpose: Compares e-commerce adoption against Store (35.95%) and Direct (30.10%).
+// Example Result: 33.95% (₹17,385,072 / ₹51,202,117)
+
+Avg Review Score = 
+AVERAGE(Fact_Customer_Reviews[Review_Points])
+// Explanation: Averages Review_Points while automatically ignoring the 8 blank/null rows.
+// Business Purpose: Measures customer satisfaction without distorting averages with fake zeros.
+// Example Result: 5.34 / 10 (across 92 rated reviews)
+
+Rated Reviews Count = 
+CALCULATE(
+    COUNTROWS(Fact_Customer_Reviews),
+    Fact_Customer_Reviews[Has_Rating] = TRUE()
+)
+// Explanation: Counts only review rows where Review_Points is non-null.
+// Business Purpose: Shows response completeness (92 out of 100 reviews).
+// Example Result: 92 rated reviews
+
+
+// ============================================================================
+// SECTION C: MOBILE SALES ANALYTICS (Fact_Mobile_Sales)
+// ============================================================================
+
+Mobile Total Revenue (INR) = 
+SUM(Fact_Mobile_Sales[Total_Revenue_INR])
+// Explanation: Sums the pre-cleaned Total_Revenue_INR column (Units_Sold * Price_Per_Unit_INR).
+// Business Purpose: Tracks total smartphone retail revenue across 2021-2024.
+// Example Result: ₹769,204,987.97 (₹76.92 Cr)
+
+Mobile Units Sold = 
+SUM(Fact_Mobile_Sales[Units_Sold])
+// Explanation: Sums Units_Sold across all mobile transactions.
+// Business Purpose: Measures unit sales volume by brand, model, and city.
+// Example Result: 19,150 units
+
+Mobile Avg Customer Rating = 
+AVERAGE(Fact_Mobile_Sales[Customer_Ratings])
+// Explanation: Calculates the arithmetic mean of Customer_Ratings (1-5 scale).
+// Business Purpose: Tracks product satisfaction across brands (Xiaomi leads at 3.72).
+// Example Result: 3.69 / 5.00
+
+Mobile Revenue YoY % = 
+VAR CurrentYrRev = [Mobile Total Revenue (INR)]
+VAR PrevYrRev = CALCULATE([Mobile Total Revenue (INR)], SAMEPERIODLASTYEAR(Dim_Date[Date]))
+RETURN
+DIVIDE(CurrentYrRev - PrevYrRev, PrevYrRev)
+// Explanation: Uses variables (VAR) and Time Intelligence (SAMEPERIODLASTYEAR) on Dim_Date[Date].
+// Business Purpose: Evaluates year-over-year mobile revenue growth or contraction.
+// Example Result: 2023 vs 2022 = -3.31% (₹25.33 Cr vs ₹26.20 Cr)
+
+// Calculated Column on Fact_Mobile_Sales:
+Customer Age Group = 
+SWITCH(
+    TRUE(),
+    Fact_Mobile_Sales[Customer_Age] < 30, "18-29 (Young Adult)",
+    Fact_Mobile_Sales[Customer_Age] < 45, "30-44 (Mid-Career)",
+    "45-59 (Senior)"
+)
+// Explanation: Calculated column categorizing Customer_Age into three clear demographic brackets.
+// Business Purpose: Enables age-bracket slicing on dashboards (30-44 leads with ₹27.71 Cr).
+// Example Result: "30-44 (Mid-Career)"
+
+
+// ============================================================================
+// SECTION D: CLASSIC VEHICLE B2B SALES (Fact_Vehicle_Sales)
+// ============================================================================
+
+Vehicle Total Sales (USD) = 
+SUM(Fact_Vehicle_Sales[Total_Sales_USD])
+// Explanation: Sums Quantity_Ordered * Price_Each_USD across all order line items.
+// Business Purpose: Primary revenue KPI for international B2B vehicle collectibles.
+// Example Result: $8,290,886.79
+
+Vehicle Order Count = 
+DISTINCTCOUNT(Fact_Vehicle_Sales[Order_Number])
+// Explanation: Counts unique Order_Number values (since one order can have multiple line items).
+// Business Purpose: Distinguishes total orders (307) from line items (2,823).
+// Example Result: 307 orders
+
+Vehicle Shipped Rate % = 
+DIVIDE(
+    CALCULATE(COUNTROWS(Fact_Vehicle_Sales), Fact_Vehicle_Sales[Status] = "Shipped"),
+    COUNTROWS(Fact_Vehicle_Sales),
+    0
+)
+// Explanation: Divides Shipped order lines by total order lines.
+// Business Purpose: Tracks B2B order fulfillment reliability.
+// Example Result: 92.70% (2,617 / 2,823)
+
+
+// ============================================================================
+// SECTION E: HR WORKFORCE & SALES TEAM (Dim_Employee & Fact_Team_Monthly_Sales)
+// ============================================================================
+
+Employee Headcount = 
+COUNTROWS(Dim_Employee)
+// Explanation: Counts rows in Dim_Employee (1 row per unique Employee_ID).
+// Business Purpose: Tracks workforce size by department and gender.
+// Example Result: 100 employees
+
+Total Payroll CTC (INR) = 
+SUM(Dim_Employee[Annual_CTC_INR])
+// Explanation: Sums Annual_CTC_INR across employees.
+// Business Purpose: Tracks total annual salary budget across departments.
+// Example Result: ₹116,654,171 (₹11.67 Cr)
+
+Avg Employee CTC (INR) = 
+AVERAGE(Dim_Employee[Annual_CTC_INR])
+// Explanation: Calculates average annual compensation per employee.
+// Business Purpose: Compares pay equity across departments (IT highest at ₹13.05 L).
+// Example Result: ₹1,166,541.71
+
+Avg Performance Rating = 
+AVERAGE(Dim_Employee[Performance_Rating])
+// Explanation: Averages the 1-5 Performance_Rating column.
+// Business Purpose: Benchmarks department performance (Sales highest at 3.25; Marketing lowest at 2.36).
+// Example Result: 2.75 / 5.00
+
+Team Total Sales (USD) = 
+SUM(Fact_Team_Monthly_Sales[Sales_USD])
+// Explanation: Sums monthly sales across the 5-member team in Fact_Team_Monthly_Sales.
+// Business Purpose: Evaluates individual contributor sales against team total.
+// Example Result: $523,156 (Jignesh Mhatre leads with $137,665)
+
+
+// ============================================================================
+// SECTION F: MARKETING, KPI TREND, GAUGE & GLOBAL SUSTAINABILITY
+// ============================================================================
+
+Valid Ad Cost (USD) = 
+CALCULATE(
+    SUM(Fact_Ad_Spend_vs_Sales[Advertising_Cost_Clean_USD]),
+    Fact_Ad_Spend_vs_Sales[Is_Valid_Ad_Cost] = TRUE()
+)
+// Explanation: Sums cleaned ad costs while excluding Day21's invalid negative (-$423.92) entry.
+// Business Purpose: Reports accurate marketing spend without corrupting totals.
+// Example Result: $2,048,270.30 (across 99 valid days)
+
+Campaign ROAS = 
+DIVIDE(
+    CALCULATE(SUM(Fact_Ad_Spend_vs_Sales[Sales_Figures_USD]), Fact_Ad_Spend_vs_Sales[Is_Valid_Ad_Cost] = TRUE()),
+    [Valid Ad Cost (USD)],
+    0
+)
+// Explanation: Return on Ad Spend = Valid Sales / Valid Ad Cost.
+// Business Purpose: Measures revenue generated per dollar spent on advertising.
+// Example Result: 2.47x ($5,067,373.11 / $2,048,270.30)
+
+KPI Attainment % = 
+DIVIDE(
+    SUM(Fact_KPI_Trend_2023[Actual_Sales_USD]),
+    SUM(Fact_KPI_Trend_2023[Target_Sales_USD]),
+    0
+)
+// Explanation: Divides cumulative Actual Sales by Target Sales.
+// Business Purpose: Tracks monthly and annual target achievement in 2023.
+// Example Result: 100.81% ($1,209,757 / $1,200,000)
+
+Gauge Achievement % = 
+DIVIDE(
+    SUM(Fact_Salesman_Gauge[Target_Achieved_USD]),
+    SUM(Fact_Salesman_Gauge[Target_Value_USD]),
+    0
+)
+// Explanation: Computes percentage of quota achieved for the Gauge visual.
+// Business Purpose: Shows individual salesman quota attainment (Suraj 105.0%, Ajay 90.0%, Anil 55.6%).
+// Example Result: 82.96% overall ($112,000 / $135,000)
+
+Total Global CO2 (Billion Tonnes) = 
+DIVIDE(SUM(Fact_CO2_Emissions[CO2_Tonnes]), 1000000000, 0)
+// Explanation: Sums CO2_Tonnes and divides by 1 billion for clean card readability.
+// Business Purpose: Summarizes global emissions across regions and countries.
+// Example Result: 34.82 Billion Tonnes
+
+Net EU Population Change (Thousands) = 
+SUM(Fact_EU_Population_Change[Population_Change_Thousands])
+// Explanation: Sums country-level changes (with the duplicate summary row already removed).
+// Business Purpose: Powers the EU Population Waterfall chart accurately.
+// Example Result: +1,074.50 Thousand
